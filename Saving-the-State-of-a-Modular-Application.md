@@ -2,5 +2,8 @@ In [First Steps](https://github.com/dowerner/QtModularUiPack/wiki/First-Steps) w
 To save the state of the application just use the following parameter during initialization.
 ```python
 from QtModularUiPack.Widgets import ModularApplication
-ModularApplication.standalone_application(title='MyApp', window_size=(640, 480), configuration_path='app_config.json')
+ModularApplication.standalone_application(title='MyApp', 
+                                          window_size=(640, 480), 
+                                          configuration_path='app_config.json')
 ```
+The parameter "configuration_path" can be used to save the configuration to any path. Given the file exists, the next time the application is launched it will restore its configuration.
