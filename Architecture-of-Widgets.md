@@ -282,3 +282,12 @@ It is good practice to have the view-model supply the variables in the correct f
 self.bindings.set_binding('procedure_running', run_button, 'setEnabled', operation=lambda x: not x)
 self.bindings.set_binding('procedure_running', stop_button, 'setEnabled')
 ```
+## Running the Calculator
+To run the calculator, create a new file and write the following code
+```python
+from calculator_view import CalculatorView
+CalculatorView.standalone_application()     # launch widget as standalone application
+```
+This should produce the following window:
+
+## Using the Widget in a Modular Application
