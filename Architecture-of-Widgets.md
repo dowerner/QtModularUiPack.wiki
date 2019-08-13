@@ -289,5 +289,13 @@ from calculator_view import CalculatorView
 CalculatorView.standalone_application()     # launch widget as standalone application
 ```
 This should produce the following window:
+![simple_calc](https://github.com/dowerner/QtModularUiPack/blob/master/doc/images/simple_calc.png)
 
 ## Using the Widget in a Modular Application
+To use this newly created widget in the context of a modular application, supply the path of the directory containing the widget to the "standalone_application" method of the ModularApplication class.
+```python
+from QtModularUiPack.Widgets import ModularApplication
+ModularApplication.standalone_application(title='Modular Application', frame_search_path=PATH_OF_FRAME_DIRECTORY)
+```
+Context aware widgets and classes which inherit "BaseExperiment" can now access this frame as well.
+![simple_calc](https://github.com/dowerner/QtModularUiPack/blob/master/doc/images/simple_calc_modular.png)
