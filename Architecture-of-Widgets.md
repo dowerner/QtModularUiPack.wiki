@@ -107,6 +107,8 @@ class CalculatorViewModel(BaseViewModel):
     and communicated with the model
     """
 
+    name = 'calculator'     # this will be the variable name of this data-context in context-aware data-contexts
+
     @property
     def display_content(self):
         """
@@ -189,3 +191,94 @@ Here we see the view-model as just feeding through variables from the view to th
 While the view-model provides a data-context which is specifically tailored to the view it is still not handling any display methods or rendering. This will be done by the view.
 
 ## View
+Having set up the application to do calculations and provide data ready to be displayed we only need to implement the UI. This is of course not an easy task and there are plenty of considerations that should be made while implementing a proper UI. This example will just serve to illustrate how to connect the view to the view-model and get it to work. Either copy and paste or write the following code
+```python
+from QtModularUiPack.Widgets import EmptyFrame
+from calculator_view_model import CalculatorViewModel
+from calculator_model import OP_ADD, OP_SUB, OP_MUL, OP_DIV
+from PyQt5.QtWidgets import QGridLayout, QPushButton, QLabel
+from PyQt5.QtCore import Qt
+
+
+class CalculatorView(EmptyFrame):
+    """
+    This is the view of the calculator: By inheriting EmptyFrame this widget can be used as a standalone application
+    or as a widget inside a modular application. It is also compatible to be used in any other PyQt application.
+
+    Binding: EmptyFrame can use child classes which inherit from BaseViewModel or BaseContextAwareViewModel as data-context
+        PyQt widgets (QLabel, QPushButton, QCheckBox, ...) have setter methods like "setText", "setValue", etc.
+        Classes derived from EmptyFrame can bind variable name from the data-context to those setter methods e.g.:
+
+            help_box = QLabel()
+            helpful_check = QCheckBox('This was helpful')
+            self.binding.set_binding('help_text', help_box, 'setText')
+            self.binding.set_binding('was_helpful', helpful_check, 'setChecked')
+
+        This would create two widgets (help_box, helpful_check) and bind them to the variables "help_text" and "was_helpful".
+        The binding manager makes sure that proper data-type conversion is made.
+
+        The bindings are bidirectional meaning that for instance checking the checkbox on the UI which is bound to
+        a variable in the data-context will change the variable in the data-context.
+    """
+
+    name = 'simple calculator'      # by overwriting this constant we change the standalone application default title
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)   # initialize EmptyFrame
+        self.data_context = CalculatorViewModel()   # add view model as data context to which this widget binds
+
+        main_layout = QGridLayout()     # create grid layout for display and calculator buttons
+        self.setLayout(main_layout)
+
+        display = QLabel()  # use QLabel as display
+        self.bindings.set_binding('display_content', display, 'setText')    # bind variable "display_content" to QLabel
+        main_layout.addWidget(display, 0, 0, 1, 4, Qt.AlignCenter)
+
+        # add the buttons for the digits
+        num = 1
+        for i in range(3):
+            for j in range(3):
+                num_button = QPushButton(str(num))
+                num_button.clicked.connect(lambda click_arg, x=num: self.data_context.enter_number(x))
+                main_layout.addWidget(num_button, i + 1, j)
+                num += 1
+        num_button = QPushButton('0')
+        num_button.clicked.connect(lambda click_arg: self.data_context.enter_number(0))
+        main_layout.addWidget(num_button, 4, 1)
+
+        # add the buttons for the operations
+        operations = [OP_ADD, OP_SUB, OP_MUL, OP_DIV]
+        for i in range(len(operations)):
+            op = operations[i]
+            op_button = QPushButton(op)
+            op_button.clicked.connect(lambda click_arg, x=op: self.data_context.enter_operator(x))
+            main_layout.addWidget(op_button, i + 1, 3)
+        clear_button = QPushButton('clear')
+        clear_button.clicked.connect(self.data_context.clear)
+        evaluate_button = QPushButton('evaluate')
+        evaluate_button.clicked.connect(self.data_context.evaluate)
+        main_layout.addWidget(clear_button, 5, 0, 1, 2, Qt.AlignCenter)
+        main_layout.addWidget(evaluate_button, 5, 2, 1, 2, Qt.AlignCenter)
+```
+First, we import the "EmptyFrame" class from the QtModularUiPack. The inheritance of this class provides access to the "BindingManager" that will handle changes from view-mode to view and vice-versa. "EmptyFrame" itself inherits "BindableWidget". In the "__init__" method the data-context of the widget is set to the one we have implemented earlier. Apart from that the widget can be implemented in the same way like any other PyQt5 widget. Note how the buttons clicked-signals are connected to the methods in the view-model. The way the display is bound to the view-model illustrates the usage of the bindings.
+```python
+self.bindings.set_binding(variable_name='display_content', widget=display, widget_attribute_setter='setText')
+```
+Since PyQt5 does not make use of the @property decorator the "setText, setValue, etc." methods have to be specified. Since most widgets have many different setters it has to be specified which one should be used by the binding. It is possible to bind different variable to different setters of the same widget. Refer to the PyQt5 documentation to get the full description of the widgets and their setter-methods (https://www.riverbankcomputing.com/static/Docs/PyQt5/). Since PyQt5 is a wrapper of a C++ library some care has to be taken of the types of variables which are used for binding. The binding-manager will automatically type-cast numbers into strings when for instance the "setText" setter is used in combination with a number holding variable in the view-model.
+It is also possible to supply operations to be performed on the bound variables prior to being used.
+```python
+# imagine a run button that should be disabled when the procedure it starts is running
+self.bindings.set_binding('procedure_running', run_button, 'setEnabled', operation=lambda x: not x)
+
+# in this example we bind the label to a list and use the "len" method to display the length
+self.bindings.set_binding('some_list', length_label, 'setText', operation=lambda x: len(x))
+
+# in this example we demonstrate the inverse-operation that can be used to change the widget value before updating the view-model
+self.bindings.set_binding('stuff_is_locked', unlock_checkbox, 'setChecked', operation=lambda x: not x, inv_op=lambda x: not x)
+```
+It is good practice to have the view-model supply the variables in the correct format for data-binding. Still, if multiply widgets bind to the same variable but depend on it differently, operations can prohibit redundancy.
+```python
+# Lets consider a run- and stop button which depend on the same variable but in differing ways
+self.bindings.set_binding('procedure_running', run_button, 'setEnabled', operation=lambda x: not x)
+self.bindings.set_binding('procedure_running', stop_button, 'setEnabled')
+```
